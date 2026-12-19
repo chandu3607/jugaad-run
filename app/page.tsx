@@ -124,7 +124,9 @@ function Menu() {
           </div>
           <div className="stat">
             <i className="coin" />
-            {p.total.toLocaleString("en-IN")}
+            <span>
+              TOTAL <b>{p.total.toLocaleString("en-IN")}</b>
+            </span>
           </div>
         </div>
         <div className="flex gap-3">
@@ -192,6 +194,18 @@ function Menu() {
     </section>
   );
 }
+function CoinCount() {
+  const coins = useGame((s) => s.run.coins);
+  return (
+    <div className="stat runCoins" aria-label={coins + " coins this run"}>
+      <i className="coin" />
+      <span>
+        RUN <strong key={coins}>{coins}</strong>
+      </span>
+      {coins > 0 && <em key={"plus" + coins}>+1</em>}
+    </div>
+  );
+}
 function Hud() {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -206,7 +220,6 @@ function Hud() {
       );
       const data = [
         Math.floor(r.points).toLocaleString("en-IN"),
-        r.coins,
         Math.floor(r.meters) + " m",
         zones[Math.floor(r.meters / config.zone) % 4],
         r.multiplier + "×",
@@ -221,7 +234,7 @@ function Hud() {
       });
     }
     refresh();
-    const id = setInterval(refresh, 65);
+    const id = setInterval(refresh, 50);
     return () => clearInterval(id);
   }, []);
   return (
@@ -231,10 +244,7 @@ function Hud() {
           <Trophy size={20} color="#ffcc39" />
           <b />
         </div>
-        <div className="stat">
-          <i className="coin" />
-          <b />
-        </div>
+        <CoinCount />
         <div className="stat">
           <b />
         </div>
@@ -362,7 +372,7 @@ function Dialog() {
         ) : (
           <>
             <div className="results grid grid-cols-2">
-              {["Score", "Best", "Distance", "Coins"].map((s, i) => (
+              {["Score", "Best", "Distance", "Run coins"].map((s, i) => (
                 <div key={s}>
                   {s}
                   <b>
@@ -378,6 +388,10 @@ function Dialog() {
                 </div>
               ))}
             </div>
+            <p className="wallet">
+              <i className="coin" /> Total coins{" "}
+              <strong>{p.total.toLocaleString("en-IN")}</strong>
+            </p>
             <button className="primary" onClick={() => go("run")}>
               {pause ? <Play /> : <RotateCcw />}
               {pause ? "Resume" : "Run again"}
@@ -422,7 +436,7 @@ function Runner() {
       </div>
       <footer>
         <div className="flex gap-2 justify-center">
-          {["Sunset", "Midnight", "Peacock"].map((s, i) => (
+          {["Mango", "Mint", "Rose"].map((s, i) => (
             <button
               key={s}
               aria-pressed={p.outfit === i}

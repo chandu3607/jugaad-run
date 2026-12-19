@@ -30,36 +30,6 @@ function canvas(w: number, h: number) {
   map.anisotropy = 4;
   return { ctx, map };
 }
-export function asphalt() {
-  const { ctx, map } = canvas(512, 512);
-  ctx.fillStyle = "#49475a";
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 60000; i++) {
-    ctx.fillStyle = i % 2 ? "#ffe4cb12" : "#2319221f";
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.7, 2);
-  }
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = "#21172013";
-    ctx.fillRect(55 + i * 80, 0, 18, 512);
-  }
-  // Broken reflections of sunset and shop lights on damp asphalt.
-  for (let i = 0; i < 6000; i++) {
-    const streak = i % 3;
-    const x =
-      [27, 290, 484][streak] +
-      (Math.random() - Math.random()) * (streak === 1 ? 94 : 48);
-    ctx.fillStyle = streak === 1 ? "#ffb2760e" : "#ff932616";
-    ctx.fillRect(
-      x,
-      Math.random() * 512,
-      1 + Math.random() * 14,
-      0.4 + Math.random() * 2,
-    );
-  }
-  map.wrapT = T.RepeatWrapping;
-  map.repeat.y = 2;
-  return map;
-}
 function sign(i: number) {
   const { ctx, map } = canvas(512, 96);
   ctx.fillStyle = paints[i];
@@ -80,7 +50,57 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
   for (const s of [-1, 1]) {
     const offset = zone === 1 ? 1 : 0;
     const x = s * (5.9 + offset);
-    b.box("#776875", s * 5, 0.03, 0, 2.6 + offset * 2, 0.24, 16);
+    for (let n = 0; n < 16; n++) {
+      b.box(
+        ["#947962", "#997f67", "#aa937e"][(n + variant) % 3],
+        s * 5,
+        0.03,
+        n - 7.5,
+        2.6 + offset * 2,
+        0.24,
+        0.985,
+      );
+    }
+    // Planters, trellises and flower stalls along the shopfronts.
+    for (const z of [-7, 1]) {
+      const wall = x - s * 0.63;
+      b.box("#472f28", wall, 0.54, z, 1, 0.75, 1.8);
+      for (let n = 0; n < 5; n++)
+        b.box("#a25f32", wall - s * 0.51, 0.31 + n * 0.14, z, 0.05, 0.1, 1.82);
+      for (let n = 0; n < 18; n++) {
+        const flower = new T.IcosahedronGeometry(0.14, 0);
+        b.add(
+          flower,
+          ["#ffb321", "#f26213", "#e43836"][(n + variant) % 3],
+          wall + s * (Math.floor(n / 6) - 1) * 0.28,
+          0.97 + Math.sin(n) * 0.05,
+          z + ((n % 6) - 2.5) * 0.28,
+        );
+      }
+      b.box("#5a3023", wall + s * 0.18, 5.04, z, 0.95, 0.17, 3.55);
+      b.box("#ad5637", wall, 5.19, z, 0.62, 0.23, 3.36);
+      for (let n = 0; n < 22; n++) {
+        b.add(
+          new T.IcosahedronGeometry(0.075, 0),
+          ["#ff9f19", "#ffcf34", "#fff8d2"][n % 3],
+          wall - s * 0.31,
+          5.36 + 0.066 * Math.cos(n),
+          z + n * 0.146 - 1.59,
+        );
+      }
+      for (let n = 0; n < 16; n++) {
+        const leaf = new T.IcosahedronGeometry(1, 0).scale(0.26, 0.31, 0.38);
+        b.add(
+          leaf,
+          ["#446834", "#467f45", "#225943", "#91a632"][n % 4],
+          wall + s * 0.16 * Math.sin(n),
+          5.49 + 0.13 * Math.sin(n * 0.73),
+          z + Math.cos(n) * 1.34,
+        );
+      }
+    }
+    for (let n = 0; n < 3; n++)
+      b.box(dark, s * (4.4 + n * 0.14), 5.75 + 0.23 * n, 0, 0.026, 0.026, 16);
     for (let i = 0; i < 16; i++)
       b.box(i % 2 ? dark : gold, s * 3.77, 0.1, i - 7.5, 0.19, 0.24, 0.99);
     for (let j = 0; j < 2; j++) {
@@ -193,7 +213,7 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
     const lights = new Batch();
     for (let j = 0; j < 24; j++) {
       const x = j * 0.46 - 5.28,
-        y = 4.7 + x * x * 0.041;
+        y = (variant ? 5.6 : 4.8) + x * x * 0.041;
       b.box(dark, x, y, -1, 0.49, 0.025, 0.03, x * 0.08);
       lights.ball("#ffe897", x, y - 0.065, -1, 0.058);
       if (variant && j % 2 === 0)
@@ -216,8 +236,17 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
     );
   }
   for (let j = 0; j < 2; j++)
-    b.box(cream, j ? 1.175 : -1.175, 0.011, 0, 0.045, 0.008, 16);
-  for (const s of [-1, 1]) b.box(gold, s * 3.49, 0.01, 0, 0.081, 0.008, 16);
+    for (let n = 0; n < 8; n++)
+      b.box(
+        "#ead6a3",
+        j ? 1.175 : -1.175,
+        0.011,
+        n * 2 - 7,
+        0.055,
+        0.008,
+        1.06,
+      );
+  for (const s of [-1, 1]) b.box("#d19847", s * 3.49, 0.01, 0, 0.06, 0.008, 16);
   const body = new T.Mesh(
     b.build(),
     new T.MeshStandardMaterial({ vertexColors: true }),
@@ -227,54 +256,17 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
   return root;
 }
 
-// A distant skyline behind the street fog, with domes and paired minarets.
-export function horizon() {
-  const { map, ctx } = canvas(1024, 512);
-  const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, "#283559");
-  sky.addColorStop(0.51, "#5e5c83");
-  sky.addColorStop(0.74, "#ff9961");
-  sky.addColorStop(1, "#eaaa8a");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 1024, 512);
-  const glow = ctx.createRadialGradient(533, 376, 18, 533, 376, 146);
-  glow.addColorStop(0, "#fff6b9");
-  glow.addColorStop(1, "#ffbe6e00");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1024, 512);
-  ctx.beginPath();
-  ctx.arc(533, 376, 19, 0, 2 * Math.PI);
-  ctx.fillStyle = "#fffad1";
-  ctx.fill();
-  const b = new Batch();
-  const terra = "#ad6d68",
-    sand = "#ec9366";
-  for (const sign of [-1, 1]) {
-    const x = sign * 3.9;
-    b.tube(terra, x, 8, 0, 0.46, 16, 0.31);
-    for (const y of [8, 11, 14, 16]) b.tube(sand, x, y, 0, 0.65, 0.24);
-    b.tube(terra, x, 16.6, 0, 0.35, 1.2);
-    b.ball(terra, x, 17.3, 0, 0.53, 0.63, 0.53);
-    b.tube(terra, x, 18, 0, 0.09, 1, 0.01);
-  }
-  for (const n of [-1, 0, 1]) {
-    const y = n ? 8 : 9.2,
-      x = n * 2.48;
-    b.tube(terra, x, y, 0, 1.17, 1.2);
-    b.ball(sand, x, y + 0.77, 0, 1.27, 1.42, 1.27);
-    b.tube(terra, x, y + 2.44, 0, 0.17, 1, 0.02);
-  }
-  b.box(terra, 0, 6, 0, 8, 3.8, 1);
-  const skyline = new T.Mesh(
-    b.build(),
-    new T.MeshBasicMaterial({ vertexColors: true, fog: false }),
-  );
-  skyline.position.z = -66;
-  const background = new T.Mesh(
-    new T.PlaneGeometry(166, 83),
+// Keep the skyline beyond all pooled street sections.
+export function horizon(map: T.Texture) {
+  const plane = new T.PlaneGeometry(184, 92);
+  const uv = plane.attributes.uv;
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, (uv.getX(i) - 0.5) * 4.7 + 0.5, uv.getY(i) * 2.15);
+  const sky = new T.Mesh(
+    plane,
     new T.MeshBasicMaterial({ map, fog: false, depthWrite: false }),
   );
-  background.position.set(0, 34, -72);
-  background.renderOrder = -2;
-  return { skyline, background };
+  sky.position.set(0, 41, -69);
+  sky.renderOrder = -2;
+  return sky;
 }

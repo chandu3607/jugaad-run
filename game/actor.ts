@@ -41,7 +41,7 @@ function clip(state: Pose) {
           : 0;
   const celebrate = state === "celebrate",
     fall = state === "fall";
-  const swing = walk ? 0.43 : sprint ? 1.15 : 0.94;
+  const swing = walk ? 0.41 : sprint ? 1.04 : 0.85;
   function rotate(name: string, angles: (p: number) => number[]) {
     tracks.push(
       new T.QuaternionKeyframeTrack(
@@ -62,7 +62,7 @@ function clip(state: Pose) {
       : fall
         ? 1.38
         : bend * 0.7 + (moving && !walk ? 0.27 : 0.025 * Math.sin(p)),
-    state === "look" ? 1 : moving ? 0.24 * Math.cos(p) : 0,
+    state === "look" ? 1 : moving ? 0.19 * Math.cos(p) : 0,
     lean * 0.22,
   ]);
   rotate("head", (p) => [
@@ -85,7 +85,7 @@ function clip(state: Pose) {
                 ? -0.26 + s * swing * Math.cos(p)
                 : -0.04 - bend,
       0,
-      -s * 0.024,
+      -s * (moving ? 0.024 : 0.064),
     ]);
     rotate("knee" + id, (p) => [
       ride
@@ -109,7 +109,7 @@ function clip(state: Pose) {
       ride
         ? -1.04
         : moving
-          ? 0.37 - s * swing * Math.cos(p)
+          ? 0.25 - s * swing * Math.cos(p)
           : slide
             ? -0.4
             : jump
@@ -118,10 +118,17 @@ function clip(state: Pose) {
                 ? -1.56
                 : 0.04 + Math.sin(p) * 0.048,
       0,
-      s * (celebrate ? 2.35 + 0.27 * Math.cos(p) : jump ? 0.84 : 0.14),
+      s *
+        (celebrate
+          ? 2.35 + 0.27 * Math.cos(p)
+          : jump
+            ? 0.78
+            : moving
+              ? 0.16
+              : 0.083),
     ]);
     rotate("elbow" + id, () => [
-      moving ? (walk ? -0.48 : -1.43) : jump ? -1 : -0.2,
+      moving ? (walk ? -0.48 : -1.37) : jump ? -1 : -0.36,
       0,
       0,
     ]);
@@ -139,7 +146,8 @@ function clip(state: Pose) {
             : 0.91 -
               bend * 0.28 +
               (moving
-                ? (walk ? 0.034 : 0.095) * Math.sin(t * Math.PI * 2) ** 2
+                ? (walk ? 0.023 : 0.071) * Math.cos(t * Math.PI * 2) ** 2 -
+                  0.042
                 : celebrate
                   ? 0.12 * Math.abs(Math.sin(t * 6.28))
                   : 0),
@@ -161,7 +169,7 @@ export function actor(
   const mesh = body.getObjectByProperty("isSkinnedMesh", true) as T.SkinnedMesh;
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.78,
+    roughness: tile < 0 ? 0.66 : 0.78,
     side: T.DoubleSide,
     map: face,
   });
@@ -176,14 +184,13 @@ export function actor(
   mesh.geometry = mesh.geometry.clone();
   const col = mesh.geometry.getAttribute("color"),
     skin = mesh.geometry.getAttribute("skinIndex");
-  const original = mesh.geometry.attributes.color.clone();
+  const uvMap = mesh.geometry.attributes.uv;
   const base = new T.Color();
   function color(c: string) {
     base.set(c);
     for (let i = 0; i < col.count; i++) {
       if (tile < 0) {
-        if (original.getX(i) > 0.99 && original.getY(i) < 0.28)
-          col.setXYZ(i, base.r, base.g, base.b);
+        if (uvMap.getX(i) > 0.5) col.setXYZ(i, base.r, base.g, base.b);
         continue;
       }
       const j = skin.getX(i);
@@ -198,6 +205,7 @@ export function actor(
     col.needsUpdate = true;
   }
   color(tint);
+  if (tile < 0) body.scale.set(0.91, 0.87, 0.91);
   if (tile >= 0) {
     const uv = mesh.geometry.attributes.uv;
     const pos = mesh.geometry.attributes.position;

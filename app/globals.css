@@ -10,7 +10,7 @@
 }
 :root {
   --ink: #081423;
-  --gold: #ff8b26;
+  --gold: #ffc329;
   --ivory: #fff4d6;
 }
 body {
@@ -51,7 +51,7 @@ button:disabled {
   pointer-events: none;
 }
 .art {
-  background: url(/sunset.webp) 65% 30% / cover;
+  background: url(/bazaar.webp) 65% 30% / cover;
   animation: pan 20s ease-in-out infinite alternate;
 }
 .shade {
@@ -258,7 +258,7 @@ h1 i {
   opacity: 0.5;
 }
 .backdrop {
-  background: #03161bc9 url(/sunset.webp) center/cover;
+  background: #03161bc9 url(/bazaar.webp) center/cover;
   background-blend-mode: multiply;
   overflow: auto;
   padding: 16px;
@@ -582,5 +582,68 @@ progress {
   .runner footer .stat {
     font-size: 17px;
     padding: 0 11px;
+  }
+}
+.runCoins {
+  position: relative;
+}
+.runCoins strong {
+  font-size: 1.35em;
+  display: inline-block;
+  vertical-align: middle;
+  color: white;
+  animation: pop 0.18s ease-out;
+}
+.runCoins em {
+  position: absolute;
+  right: -7px;
+  top: 78%;
+  color: #ffdf57;
+  font: 18px Anton;
+  animation: credit 0.45s both;
+  text-shadow: 0 2px 5px #331400;
+}
+.wallet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: -4px 0 20px;
+  color: var(--ivory);
+}
+.wallet strong {
+  color: var(--gold);
+}
+@keyframes pop {
+  from {
+    color: #ffd133;
+    transform: scale(1.32);
+  }
+}
+@keyframes credit {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@media (max-width: 440px) {
+  .hud .stat {
+    padding: 0 7px;
+  }
+  .hud .stat b {
+    margin-left: 0;
+  }
+  .hud .flex,
+  .top .flex {
+    gap: 5px;
+  }
+  .stat span {
+    font-size: 11px;
+  }
+  .stat b {
+    font-size: 16px;
   }
 }

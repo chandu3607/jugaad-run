@@ -27,9 +27,10 @@ function bone(name, parent, x, y, z = 0) {
 const hips = bone("hips", null, 0, 0.91),
   chest = bone("chest", hips, 0, 0.12),
   head = bone("head", chest, 0, 0.51);
+const neck = 0x010101;
 const black = 0x20202a,
-  jeans = 0x232736,
-  skin = 0x9d6243,
+  jeans = hero ? 0xd8c9a7 : 0x232736,
+  skin = hero ? 0xc98761 : 0x9d6243,
   hair = 0x17151a,
   steel = 0xb4aba4;
 // Cross sections: centre height, half width, half depth, forward offset, parent influence.
@@ -46,7 +47,7 @@ function loft(node, color, x, rings, n = 16, face = false, gap = 0) {
         hero && face
           ? 0.022 * Math.exp(-a * a * 19 - (y - 1.655) ** 2 * 1750)
           : 0;
-      const shell = hero && color === 0xff760e;
+      const shell = hero && color === 0xfac244;
       const seam = shell
         ? 0.004 * Math.sin(4 * a + 3 * y) + 0.002 * Math.sin(a * 9 + 12 * y)
         : 0;
@@ -54,23 +55,44 @@ function loft(node, color, x, rings, n = 16, face = false, gap = 0) {
         hero && node === head && y > 1.77 ? 1 - (y - 1.77) * 1.2 : 1;
       const height =
         hero && node === head && y > 1.77 ? 1.77 + (y - 1.77) * 0.82 : y;
-      positions.push((x + px) * taper, height + seam, z + pz + nose);
-      const c = new T.Color(color);
-      const textured = face && Math.abs(a) < 1.48;
-      if (textured) c.set(0xffffff);
-      if (hero && color === hair)
-        c.multiplyScalar(1.3 + 0.6 * Math.sin(2 * x + base));
-      if (hero && color === 0x121318 && y > 1.5) c.set(skin);
-      if (hero && gap && (j === 0 || j === n)) c.set(0xffb65c);
-      colors.push(...c.toArray());
-      uv.push(
-        textured ? 0.5 + px * (hero ? 2.14 : 1.95) : 0,
-        textured
-          ? hero
-            ? 0.223 + (y - 1.55) * 2.97
-            : 1 - (0.496 - (y - 1.56) * 1.53)
-          : 0,
+      const headScale = hero && node === head && color !== neck ? 1.21 : 1;
+      const loose = hero && color === jeans ? 1.08 : 1;
+      const fold = shell
+        ? 0.003 * Math.sin(13 * a + y * 9) + 0.002 * Math.sin(20 * a - y * 7)
+        : 0;
+      positions.push(
+        (x + px * loose) * taper * headScale + fold,
+        1.55 + (height - 1.55) * headScale + seam - (headScale > 1 ? 0.033 : 0),
+        (z + pz * loose + nose) * headScale + fold,
       );
+      const c = new T.Color(color === neck ? skin : color);
+      const textured = face && Math.abs(a) < 1.48;
+      if (textured || shell) c.set(0xffffff);
+      if (hero && textured) c.multiplyScalar(1.3);
+      const curl = hero && color === hair;
+      if (curl) c.set(0xa89a96);
+
+      colors.push(...c.toArray());
+      if (shell) {
+        // The right half of the atlas holds the shirt print. Map each panel
+        // independently, keeping the UV seam on the sides of the garment.
+        const sleeve = node !== chest;
+        uv.push(
+          0.75 + Math.asin(Math.sin(a)) * (sleeve ? 0.089 : 0.155),
+          0.02 + (y - 0.78) * 1.28,
+        );
+      } else if (curl) {
+        uv.push(
+          0.245 + (x + px) * 1.01,
+          0.735 + Math.max(0, Math.min(0.16, (y - 1.72) * 1.32)),
+        );
+      } else if (hero && textured) {
+        uv.push(0.25 + px * 1.365, 0.022 + (y - 1.55) * 3.28);
+      } else
+        uv.push(
+          textured ? 0.5 + px * 1.95 : 0,
+          textured ? 0.504 + (y - 1.56) * 1.53 : 0,
+        );
       weights.push(1 - blend, blend, 0, 0);
       joints.push(
         bones.indexOf(node),
@@ -91,32 +113,35 @@ loft(hips, jeans, 0, [
   [0.91, 0.18, 0.13, -0.012],
   [1, 0.16, 0.1],
 ]);
-loft(chest, black, 0, [
-  [0.915, 0.17, 0.115, 0, 0.84],
-  [0.95, 0.19, 0.138, 0, 0.67],
-  [1, 0.183, 0.131, 0, 0.3],
-  [1.09, 0.18, 0.124],
-  [1.23, 0.208, 0.139],
-  [1.36, 0.236, 0.143],
-  [1.416, 0.25, 0.117],
-  [1.46, 0.179, 0.098],
-  [1.49, 0.073, 0.079],
-  [1.49, 0, 0],
-]);
-loft(chest, 0x101018, 0, [
-  [0.925, 0.18, 0.13, 0, 0.8],
-  [0.933, 0.19, 0.137, 0, 0.8],
-  [0.964, 0.19, 0.141, 0, 0.5],
-]);
-loft(head, skin, 0, [
+if (!hero)
+  loft(chest, black, 0, [
+    [0.915, 0.17, 0.115, 0, 0.84],
+    [0.95, 0.19, 0.138, 0, 0.67],
+    [1, 0.183, 0.131, 0, 0.3],
+    [1.09, 0.18, 0.124],
+    [1.23, 0.208, 0.139],
+    [1.36, 0.236, 0.143],
+    [1.416, 0.25, 0.117],
+    [1.46, 0.179, 0.098],
+    [1.49, 0.073, 0.079],
+    [1.49, 0, 0],
+  ]);
+if (!hero)
+  loft(chest, 0x101018, 0, [
+    [0.925, 0.18, 0.13, 0, 0.8],
+    [0.933, 0.19, 0.137, 0, 0.8],
+    [0.964, 0.19, 0.141, 0, 0.5],
+  ]);
+loft(head, neck, 0, [
   [1.43, 0.07, 0.074],
   [1.59, 0.072, 0.08],
 ]);
-loft(chest, 0x121318, 0, [
-  [1.432, 0.12, 0.106],
-  [1.512, 0.104, 0.095],
-  [1.517, 0.084, 0.082],
-]);
+if (!hero)
+  loft(chest, 0x121318, 0, [
+    [1.432, 0.12, 0.106],
+    [1.512, 0.104, 0.095],
+    [1.517, 0.084, 0.082],
+  ]);
 loft(
   head,
   skin,
@@ -125,7 +150,9 @@ loft(
     [1.55, 0.015, 0.03, 0.066],
     [1.57, 0.059, 0.07, 0.038],
     [1.61, 0.086, 0.099, 0.015],
+    [1.635, 0.095, 0.111, 0.007],
     [1.66, 0.099, 0.117],
+    [1.69, 0.101, 0.116],
     [1.72, 0.1, 0.115],
     [1.78, 0.092, 0.098],
     [1.82, 0.03, 0.06],
@@ -145,7 +172,7 @@ loft(head, hair, 0, [
 for (let i = 0; i < (hero ? 48 : 14); i++) {
   const a = i * 2.4,
     y = hero
-      ? 1.766 + 0.026 * Math.cos(a) ** 2 + 0.014 * Math.sin(i * 5.2)
+      ? 1.747 + 0.028 * Math.cos(a) ** 2 + 0.017 * Math.sin(i * 5.2)
       : 1.775 + 0.042 * Math.sin(i);
   loft(
     head,
@@ -186,7 +213,7 @@ for (const s of [-1, 1]) {
   ]);
   for (const [y, c] of [
     [0, 0xf6ead7],
-    [0.038, 0x13151e],
+    [0.038, hero ? 0x936739 : 0x13151e],
   ])
     loft(foot, c, x, [
       [y, 0.054, 0.139, 0.073],
@@ -212,7 +239,7 @@ for (const s of [-1, 1]) {
       8,
     );
   const u = s * 0.25;
-  loft(arm, black, u, [
+  loft(arm, hero ? skin : black, u, [
     [1.065, 0.062, 0.069],
     [1.12, 0.069, 0.076],
     [1.28, 0.077, 0.083],
@@ -221,7 +248,7 @@ for (const s of [-1, 1]) {
     [1.45, 0.046, 0.055, 0, 0.65],
     [1.46, 0, 0, 0, 0.8],
   ]);
-  loft(elbow, black, u, [
+  loft(elbow, hero ? skin : black, u, [
     [0.79, 0.049, 0.052],
     [0.85, 0.055, 0.056],
     [0.98, 0.068, 0.075],
@@ -236,10 +263,11 @@ for (const s of [-1, 1]) {
     [0.787, 0.036, 0.043],
     [0.815, 0.038, 0.04],
   ]);
-  loft(elbow, 0x11121a, u, [
-    [0.77, 0.048, 0.048],
-    [0.815, 0.056, 0.054],
-  ]);
+  if (!hero)
+    loft(elbow, 0x11121a, u, [
+      [0.77, 0.048, 0.048],
+      [0.815, 0.056, 0.054],
+    ]);
   if (!hero)
     loft(
       chest,
@@ -254,68 +282,154 @@ for (const s of [-1, 1]) {
       6,
     );
 }
-// Quilted shell uses tapered panels and raised seams over the dark inner shirt.
 if (hero) {
-  function panel(node, x, profiles, gap = 0) {
-    for (let i = 1; i < profiles.length; i++) {
-      const start = profiles[i - 1],
-        end = profiles[i];
-      const rings = [0, 0.12, 0.52, 0.9, 1].map((t) => {
-        const [y, w, d, blend] = start.map((v, k) => v + (end[k] - v) * t);
-        const loft = 0.008 * Math.sin(t * Math.PI) ** 0.52;
-        return [y, w + loft, d + loft, 0, blend];
-      });
-      loft(node, 0xff760e, x, rings, gap ? 40 : 16, false, gap);
-    }
-  }
-  panel(
+  const print = 0xfac244;
+  loft(
     chest,
+    print,
     0,
     [
-      [0.905, 0.193, 0.146, 0.86],
-      [0.98, 0.201, 0.15, 0.6],
-      [1.05, 0.197, 0.147, 0.19],
-      [1.12, 0.201, 0.148, 0],
-      [1.19, 0.215, 0.155, 0],
-      [1.26, 0.233, 0.159, 0],
-      [1.33, 0.248, 0.164, 0],
-      [1.4, 0.253, 0.15, 0],
-      [1.454, 0.182, 0.11, 0],
-      [1.474, 0.122, 0.106, 0],
-      [1.542, 0.122, 0.117, 0],
+      [0.794, 0.207, 0.155, 0, 1],
+      [0.817, 0.216, 0.16, 0, 0.98],
+      [0.891, 0.212, 0.162, 0, 0.81],
+      [0.968, 0.214, 0.16, 0, 0.56],
+      [1.03, 0.208, 0.151, 0, 0.28],
+      [1.13, 0.207, 0.152],
+      [1.22, 0.218, 0.156],
+      [1.33, 0.226, 0.151],
+      [1.4, 0.241, 0.131],
+      [1.45, 0.184, 0.112],
+      [1.475, 0.108, 0.09],
+      [1.478, 0.065, 0.071],
     ],
-    0.39,
+    48,
+  );
+  loft(
+    chest,
+    print,
+    0,
+    [
+      [1.398, 0.158, 0.138],
+      [1.462, 0.132, 0.12],
+      [1.496, 0.108, 0.103],
+      [1.49, 0.08, 0.085],
+    ],
+    32,
+    false,
+    0.45,
   );
   for (const s of [-1, 1]) {
-    const x = 0.254 * s;
-    panel(bones[s === -1 ? 3 : 8], x, [
-      [1.06, 0.077, 0.081, 0],
-      [1.135, 0.084, 0.092, 0],
-      [1.21, 0.087, 0.096, 0],
-      [1.285, 0.093, 0.103, 0],
-      [1.36, 0.098, 0.115, 0.05],
-      [1.421, 0.084, 0.099, 0.29],
-      [1.462, 0.056, 0.074, 0.55],
-      [1.478, 0, 0, 0.7],
-    ]);
-    panel(bones[s === -1 ? 4 : 9], x, [
-      [0.79, 0.057, 0.063, 0],
-      [0.85, 0.069, 0.074, 0],
-      [0.91, 0.078, 0.081, 0],
-      [0.97, 0.08, 0.088, 0],
-      [1.03, 0.078, 0.086, 0],
-      [1.09, 0.078, 0.084, 0.58],
-      [1.116, 0.073, 0.081, 1],
-    ]);
+    const arm = bones[s === -1 ? 3 : 8];
+    loft(
+      arm,
+      print,
+      s * 0.25,
+      [
+        [1.07, 0.079, 0.082],
+        [1.068, 0.101, 0.109],
+        [1.087, 0.101, 0.108],
+        [1.21, 0.095, 0.106],
+        [1.36, 0.103, 0.115, 0, 0.1],
+        [1.425, 0.086, 0.093, 0, 0.34],
+        [1.45, 0.049, 0.067, 0, 0.6],
+        [1.46, 0.001, 0.001, 0, 0.81],
+      ],
+      24,
+    );
     loft(
       head,
       skin,
-      s * 0.097,
+      s * 0.098,
       [
-        [1.618, 0.004, 0.007],
-        [1.635, 0.018, 0.012],
-        [1.673, 0.018, 0.016],
-        [1.684, 0.003, 0.006],
+        [1.62, 0.006, 0.006],
+        [1.639, 0.017, 0.012],
+        [1.675, 0.018, 0.019],
+        [1.692, 0.002, 0.004],
+      ],
+      12,
+    );
+    loft(
+      chest,
+      0x633018,
+      s * 0.003,
+      [
+        [0.82, 0.002, 0.004, 0.16, 0.97],
+        [0.98, 0.002, 0.004, 0.161, 0.54],
+        [1.215, 0.002, 0.004, 0.156],
+        [1.33, 0.002, 0.004, 0.154],
+        [1.42, 0.002, 0.004, 0.13],
+      ],
+      6,
+    );
+  }
+  // Follow a V along the collar using the chest bone for both cord and pendant.
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 19; j++) {
+      const t = j / 18,
+        y = 1.345 + 0.146 * t,
+        z = 0.157 - 0.059 * t * t;
+      loft(
+        chest,
+        0x802c1a,
+        0.083 * s * t,
+        [
+          [y - 0.006, 0.005, 0.005, z],
+          [y + 0.006, 0.005, 0.005, z],
+        ],
+        6,
+      );
+    }
+    const elbow = bones[s === -1 ? 4 : 9];
+    loft(
+      elbow,
+      skin,
+      s * 0.216,
+      [
+        [0.702, 0.009, 0.012, 0.03],
+        [0.725, 0.024, 0.024, 0.045],
+        [0.761, 0.019, 0.021, 0.032],
+        [0.777, 0.009, 0.009, 0.016],
+      ],
+      10,
+    );
+    for (let i = 0; i < 4; i++) {
+      const z = (i - 1.5) * 0.025;
+      loft(
+        elbow,
+        skin,
+        s * 0.244,
+        [
+          [0.662 + i * 0.002, 0.008, 0.007, z],
+          [0.682, 0.039, 0.015, z],
+          [0.713, 0.042, 0.015, z],
+          [0.738, 0.035, 0.012, z],
+        ],
+        8,
+      );
+    }
+  }
+  loft(
+    chest,
+    0xffdeb2,
+    0,
+    [
+      [1.314, 0.005, 0.002, 0.162],
+      [1.334, 0.019, 0.008, 0.162],
+      [1.352, 0.005, 0.002, 0.162],
+    ],
+    14,
+  );
+  for (let j = 0; j < 5; j++) {
+    const y = 0.85 + j * 0.1,
+      z = j < 3 ? 0.166 : 0.159;
+    loft(
+      chest,
+      0xffedac,
+      0,
+      [
+        [y - 0.009, 0.001, 0.001, z],
+        [y, 0.011, 0.007, z],
+        [y + 0.009, 0.001, 0.001, z],
       ],
       10,
     );
@@ -342,7 +456,7 @@ const root = new T.Group();
 root.add(mesh);
 const data = await new GLTFExporter().parseAsync(root, { binary: true });
 await writeFile(
-  hero ? "public/models/orange.glb" : "public/models/runner.glb",
+  hero ? "public/models/veer.glb" : "public/models/runner.glb",
   new Uint8Array(data),
 );
 console.log(indices.length / 3, "triangles", bones.length, "bones");

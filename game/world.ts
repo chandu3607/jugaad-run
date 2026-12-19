@@ -1,12 +1,12 @@
 import * as T from "three";
 import { actor, pose } from "./actor";
-import { asphalt, block, horizon } from "./street";
+import { block, horizon } from "./street";
 import { prop } from "./geometry";
 import { config, colors, physicsHit, Run } from "./engine";
 import { get, go, preview } from "./state";
 import { play, speak } from "./audio";
 import type { RapierContext } from "@react-three/rapier";
-export const outfits = ["#ff7917", "#202432", "#116374"];
+export const outfits = ["#ffffff", "#78ffed", "#ff82b2"];
 const lines = [
   "ओ भाई रुक जा",
   "चाय के पैसे तो दे",
@@ -22,10 +22,11 @@ export function world(
   rapier: RapierContext["rapier"],
   atlas: T.Texture,
   people: T.Texture,
+  sky: T.Texture,
+  paving: T.Texture,
 ) {
   const root = new T.Group();
-  const { background, skyline } = horizon();
-  root.add(background, skyline);
+  root.add(horizon(sky));
   const player = actor(hero, face, outfits[0]),
     seller = actor(model, people, "#fff3dc", 0);
   const crowd = [
@@ -45,8 +46,26 @@ export function world(
   for (const a of [player, seller, ...crowd, ...drivers]) root.add(a.body);
   const ground = new T.Mesh(
     new T.PlaneGeometry(8, 16),
-    new T.MeshStandardMaterial({ map: asphalt() }),
+    new T.MeshStandardMaterial({
+      map: paving,
+      bumpMap: paving,
+      bumpScale: 0.045,
+      roughness: 0.77,
+      color: "#cfc6c5",
+    }),
   );
+  // Soften the road under awnings and break up sunlight with a canopy shadow.
+  ground.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+    vec2 p=vMapUv;
+    float edge=smoothstep(0.23,0.5,abs(p.x-.5));
+    float shade=smoothstep(.18,.23,p.x+.13*sin(p.y*6.28318));
+    diffuseColor.rgb *= mix(vec3(.49,.57,.73),vec3(1.),shade)*(1.-edge*.49);
+   `,
+    );
+  };
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   const blocks = Array.from({ length: 8 }, (_, i) =>
@@ -64,17 +83,37 @@ export function world(
   });
   const geometries = Array.from({ length: 22 }, (_, i) => prop(i));
   const props = geometries.map((g, i) => {
-    const m = new T.InstancedMesh(g, material, 64);
+    const mat =
+      i === 14
+        ? new T.MeshStandardMaterial({
+            vertexColors: true,
+            emissive: "#ffad00",
+            emissiveIntensity: 0.22,
+            roughness: 0.25,
+            metalness: 0.25,
+          })
+        : material;
+    const m = new T.InstancedMesh(g, mat, 64);
     m.count = 0;
     m.frustumCulled = false;
     m.castShadow = i < 14;
     root.add(m);
     return m;
   });
+  const shade = document.createElement("canvas");
+  shade.width = shade.height = 64;
+  const ctx = shade.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(1, "#ffffff00");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
   const shadow = new T.Mesh(
     new T.CircleGeometry(1, 24),
     new T.MeshBasicMaterial({
-      color: 0x29152a,
+      map: new T.CanvasTexture(shade),
+      color: 0x180c22,
+      depthWrite: false,
       transparent: true,
       opacity: 0.23,
     }),
@@ -153,7 +192,7 @@ export function world(
     if (mode === "over") dead += dt;
     const t = r.time + intro + dead;
     const d = dressing ? 0 : r.meters;
-    skyline.visible = Math.floor(d / config.zone) % 4 === 0;
+
     let rider = 0;
     drivers.forEach((a) => (a.body.visible = false));
     props.forEach((m) => (m.count = 0));
@@ -225,10 +264,18 @@ export function world(
         place(
           i.kind,
           i.x,
-          pick ? 0.94 + 0.085 * Math.sin(t * 4 + i.z * 0.5) : 0,
+          pick
+            ? 0.89 +
+                0.075 * Math.sin(t * 4 + i.z * 0.5) +
+                (i.kind === 14
+                  ? r.y *
+                    Math.max(0, 1 - Math.abs(i.x - r.x)) *
+                    Math.max(0, 1 - Math.abs(i.z) / 5)
+                  : 0)
+            : 0,
           -i.z,
-          pick ? t * 2 : 0,
-          i.kind === 17 ? 0.38 : 1,
+          pick ? Math.sin(t * 3 + i.z * 0.18) * 0.76 : 0,
+          i.kind === 17 ? 0.38 : i.kind === 14 ? 1.13 : 1,
         );
       }
     const x = dressing ? 0 : r.x,
@@ -255,7 +302,7 @@ export function world(
       dressing ? 0.35 : story ? 0.91 : Math.min(2.65, r.speed * 0.16),
     );
     shadow.position.set(x, 0.024, player.body.position.z);
-    shadow.material.opacity = 0.25 / (1 + y);
+    shadow.material.opacity = 0.62 / (1 + y);
     seller.body.visible = !dressing && (story || r.time < 2.5 || r.end);
     if (seller.body.visible) {
       seller.body.position.set(
@@ -277,7 +324,8 @@ export function world(
     props.forEach((m) => {
       if (m.count) m.instanceMatrix.needsUpdate = true;
     });
-    dust.visible = !dressing && !story && !r.end;
+    dust.visible =
+      !dressing && !story && !r.end && (r.flash > 0 || r.effects[0] > 0);
     dust.material.color.set(
       r.flash > 0 && r.last > 14 ? colors[r.last - 15] : "#ffcf66",
     );
@@ -292,7 +340,7 @@ export function world(
             Math.abs(Math.sin(i * 8)),
         u * (0.8 + 0.65 * Math.sin(i * 0.65)),
       );
-      dummy.scale.setScalar((1 - u) * (r.flash || r.effects[0] ? 1.8 : 0.55));
+      dummy.scale.setScalar((1 - u) * (r.flash || r.effects[0] ? 1.1 : 0.45));
       if (r.effects[0] && i % 2 === 0) {
         dummy.position.set(
           x + (i % 4 ? 1 : -1) * 2.9,
@@ -310,12 +358,12 @@ export function world(
       (narrow ? 65 : 54) + (dressing ? 0 : Math.min(1, r.effects[0]) * 9);
     camera.fov = T.MathUtils.damp(camera.fov, fov, 7, dt);
     camera.updateProjectionMatrix();
-    const back = narrow ? 6.5 : 4.78;
-    target.set(x * 0.69, 3.05 + y * 0.29 - r.land * 0.45, back);
+    const back = narrow ? 5.85 : 4.32;
+    target.set(x * 0.69, 2.78 + y * 0.29 - r.land * 0.45, back);
     look.set(x * 0.54, 1.07 + y * 0.21, -3.2);
     if (dressing) {
-      target.set(0, 1.05, narrow ? 2.75 : 2.7);
-      look.set(0, narrow ? 0.72 : 0.94, 0);
+      target.set(0, 1.05, narrow ? 2.43 : 2.32);
+      look.set(0, narrow ? 0.64 : 0.82, 0);
     }
     if (story) {
       target.set(0.55, 1.48, (narrow ? 4.4 : 3) + intro * 0.3);

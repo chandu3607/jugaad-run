@@ -8,6 +8,8 @@ export const config = {
   step: 1 / 120,
   zone: 400,
   duration: 8,
+  pickupWidth: 1.04,
+  pickupDepth: 0.88,
 };
 export const zones = [
   "Chandni Chowk",
@@ -83,6 +85,7 @@ export class Run {
   constructor(
     public sound: (name: string) => void = () => {},
     public hit: Hit = overlap,
+    public onCoins: (amount: number) => void = () => {},
   ) {
     for (let i = 0; i < 5; i++) this.spawn(COIN, 1, 6 + i * 2);
     this.populate();
@@ -192,15 +195,16 @@ export class Run {
         const magnet = i.kind === COIN && this.effects[1] > 0;
         if (magnet && Math.abs(i.z) < 7) i.x += (this.x - i.x) * dt * 12;
         if (
-          Math.abs(i.z) > (magnet ? 1 : 0.55) ||
-          Math.abs(i.x - this.x) > (magnet ? 5 : 0.76) ||
-          (!magnet && this.y > 1.28)
+          Math.abs(i.z) > (magnet ? 1 : config.pickupDepth) ||
+          Math.abs(i.x - this.x) > (magnet ? 5 : config.pickupWidth) ||
+          (i.kind !== COIN && this.y > 1.28)
         )
           continue;
         this.last = i.kind;
         this.flash = 0.32;
         if (i.kind === COIN) {
           this.coins++;
+          this.onCoins(this.coins);
           this.points += 5 * this.multiplier;
           this.sound("coin");
         } else {

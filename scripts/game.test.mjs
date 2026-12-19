@@ -124,3 +124,33 @@ test("follow a reachable route through every zone and into the next loop", () =>
     assert.ok(r.items.every((v, i) => v === pool[i]));
   }
 });
+test("one credit per same-lane coin through jumps, slides and a changing multiplier", () => {
+  for (const fps of [15, 30, 60, 120]) {
+    const credits = [];
+    const r = empty();
+    r.onCoins = (n) => credits.push(n);
+    r.effects[4] = 8;
+    r.effects[3] = 8;
+    for (let j = 1; j <= 14; j++) {
+      r.spawn(14, 1, j * 2);
+      r.spawn(14, 0, j * 2);
+    }
+    r.input("jump");
+    for (let j = 0; j < fps * 4; j++) {
+      if (j === fps) r.input("slide");
+      r.advance(1 / fps);
+    }
+    assert.equal(r.coins, 14);
+    assert.deepEqual(
+      credits,
+      Array.from({ length: 14 }, (_, i) => i + 1),
+    );
+  }
+});
+test("magnet grabs multiple coins in one tick without duplicate credit", () => {
+  const r = empty();
+  r.effects[1] = 2;
+  for (let i = 0; i < 3; i++) r.spawn(14, i, 0.1);
+  step(r, 60);
+  assert.equal(r.coins, 3);
+});

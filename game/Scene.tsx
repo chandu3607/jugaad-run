@@ -6,11 +6,13 @@ import * as T from "three";
 import { get, useGame } from "./state";
 import { world } from "./world";
 function Street() {
-  const [model, hero] = useGLTF(["/models/runner.glb", "/models/orange.glb"]),
-    [face, shops, faces] = useTexture([
-      "/references/orange-runner.webp",
+  const [model, hero] = useGLTF(["/models/runner.glb", "/models/veer.glb"]),
+    [face, shops, faces, sky, paving] = useTexture([
+      "/references/veer.webp",
       "/shops.webp",
       "/faces.webp",
+      "/sky.webp",
+      "/paving.webp",
     ]);
   const { rapier } = useRapier();
   const { scene, setDpr } = useThree();
@@ -24,6 +26,10 @@ function Street() {
       people = faces.clone();
     atlas.colorSpace = people.colorSpace = T.SRGBColorSpace;
     atlas.anisotropy = 4;
+    const backdrop = sky.clone(),
+      road = paving.clone();
+    road.colorSpace = backdrop.colorSpace = T.SRGBColorSpace;
+    road.anisotropy = 8;
     const game = world(
       model.scene,
       hero.scene,
@@ -31,6 +37,8 @@ function Street() {
       rapier,
       atlas,
       people,
+      backdrop,
+      road,
     );
     scene.add(game.root);
     ref.current = game;
@@ -42,7 +50,7 @@ function Street() {
       people.dispose();
       ref.current = null;
     };
-  }, [model, hero, face, rapier, scene, shops, faces]);
+  }, [model, hero, face, rapier, scene, shops, faces, sky, paving]);
   useEffect(() => {
     perf.current.dpr =
       quality === "Low"
@@ -71,7 +79,9 @@ function Street() {
   return null;
 }
 export default function Scene() {
-  const { mode, prefs, ready } = useGame();
+  const mode = useGame((s) => s.mode),
+    ready = useGame((s) => s.ready),
+    quality = useGame((s) => s.prefs.quality);
   return (
     <Canvas
       frameloop={
@@ -79,19 +89,21 @@ export default function Scene() {
           ? "never"
           : "always"
       }
-      shadows={prefs.quality === "Low" ? false : "percentage"}
+      shadows={quality === "Low" ? false : "percentage"}
       camera={{ fov: 54, far: 89 }}
       gl={{ antialias: true }}
     >
-      <color attach="background" args={["#596080"]} />
-      <fog attach="fog" args={["#edaa87", 9, 70]} />
-      <hemisphereLight args={["#c8d6ff", "#a58890", 1.25]} />
+      <color attach="background" args={["#88c2d5"]} />
+      <fog attach="fog" args={["#f8c490", 10, 64]} />
+      <hemisphereLight args={["#c8d6ff", "#a58890", 1.46]} />
       <directionalLight
-        position={[5, 8, -7]}
+        position={[4, 7, -8]}
         intensity={3.15}
         color="#ffc589"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={quality === "High" ? [2048, 2048] : [1024, 1024]}
+        shadow-normalBias={0.018}
+        shadow-radius={3}
         shadow-camera-left={-8}
         shadow-camera-right={8}
         shadow-camera-top={10}
@@ -100,7 +112,7 @@ export default function Scene() {
       />
       <directionalLight
         position={[-3, 5, 5]}
-        intensity={1.25}
+        intensity={1.65}
         color="#ffede7"
       />
       <Suspense fallback={null}>

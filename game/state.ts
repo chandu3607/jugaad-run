@@ -32,22 +32,34 @@ export function restore() {
       if (Number.isFinite(v[k]) && v[k] >= 0 && v[k] <= 1) p[k] = v[k];
     for (const k of ["mute", "steady"] as const)
       if (typeof v[k] === "boolean") p[k] = v[k];
-    if (v.runnerVersion === 2 && [0, 1, 2].includes(v.outfit))
+    if (v.runnerVersion === 3 && [0, 1, 2].includes(v.outfit))
       p.outfit = v.outfit;
     if (["Auto", "Low", "High"].includes(v.quality)) p.quality = v.quality;
     useGame.setState({ prefs: p });
   } catch {}
 }
-export function save(change: Partial<Prefs>) {
-  const prefs = { ...get().prefs, ...change };
-  useGame.setState({ prefs });
+function persist(prefs: Prefs) {
   try {
     localStorage.setItem(
       "daud",
-      JSON.stringify({ ...prefs, runnerVersion: 2 }),
+      JSON.stringify({ ...prefs, runnerVersion: 3 }),
     );
   } catch {}
+}
+export function save(change: Partial<Prefs>) {
+  const prefs = { ...get().prefs, ...change };
+  persist(prefs);
+  useGame.setState({ prefs });
   sync();
+}
+// Freeze the opening balance so pickup notifications and end-of-run saves
+// cannot credit the same coins twice.
+function newRun(opening: number) {
+  return new Run(play, undefined, (earned) => {
+    const prefs = { ...get().prefs, total: opening + earned };
+    persist(prefs);
+    useGame.setState({ prefs });
+  });
 }
 function sync() {
   const { mode, prefs: p } = get();
@@ -62,14 +74,14 @@ export function go(mode: Mode) {
   const { run, mode: prev, prefs: p } = get();
   if (mode === "over" || (mode === "menu" && prev === "pause")) {
     const score = Math.floor(run.points);
-    save({ best: Math.max(p.best, score), total: p.total + run.coins });
+    save({ best: Math.max(p.best, score) });
     useGame.setState({ record: score > p.best });
   }
   if (
     mode === "intro" ||
     (mode === "run" && prev !== "intro" && prev !== "pause")
   )
-    useGame.setState({ run: new Run(play) });
+    useGame.setState({ run: newRun(p.total) });
   useGame.setState({ mode });
   sync();
   if (mode === "over") play(get().record ? "win" : "over");
