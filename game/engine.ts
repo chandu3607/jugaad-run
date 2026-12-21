@@ -11,12 +11,6 @@ export const config = {
   pickupWidth: 1.04,
   pickupDepth: 0.88,
 };
-export const zones = [
-  "Chandni Chowk",
-  "Connaught Place",
-  "Sarojini Nagar",
-  "Delhi Metro",
-];
 export const powers = [
   "Cutting Chai",
   "Jugaad Magnet",

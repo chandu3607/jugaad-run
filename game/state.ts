@@ -1,3 +1,4 @@
+import { runners } from "./roster";
 import { create } from "zustand";
 import { Run, type Action } from "./engine";
 import { play, unlock, mix } from "./audio";
@@ -7,6 +8,7 @@ const defaults = {
   best: 0,
   total: 0,
   outfit: 0,
+  runner: 0,
   music: 0.45,
   fx: 0.7,
   mute: false,
@@ -18,6 +20,9 @@ export const useGame = create(() => ({
   mode: "menu" as Mode,
   prefs: defaults,
   ready: false,
+  mounted: "",
+  draft: 0,
+  draftOutfit: 0,
   run: new Run(play),
   record: false,
 }));
@@ -32,6 +37,7 @@ export function restore() {
       if (Number.isFinite(v[k]) && v[k] >= 0 && v[k] <= 1) p[k] = v[k];
     for (const k of ["mute", "steady"] as const)
       if (typeof v[k] === "boolean") p[k] = v[k];
+    if (Number.isInteger(v.runner) && runners[v.runner]) p.runner = v.runner;
     if (v.runnerVersion === 3 && [0, 1, 2].includes(v.outfit))
       p.outfit = v.outfit;
     if (["Auto", "Low", "High"].includes(v.quality)) p.quality = v.quality;
@@ -82,7 +88,13 @@ export function go(mode: Mode) {
     (mode === "run" && prev !== "intro" && prev !== "pause")
   )
     useGame.setState({ run: newRun(p.total) });
-  useGame.setState({ mode });
+  if (mode === "menu" && prev === "runner" && get().draft !== p.runner)
+    useGame.setState({ ready: get().mounted === runners[p.runner].id });
+  useGame.setState(
+    mode === "runner"
+      ? { mode, draft: p.runner, draftOutfit: p.outfit }
+      : { mode },
+  );
   sync();
   if (mode === "over") play(get().record ? "win" : "over");
 }
@@ -102,3 +114,21 @@ export const keys: Record<string, Action> = {
   s: "slide",
 };
 export const preview = { angle: 0 };
+
+export function chooseRunner(index: number) {
+  const { prefs } = get();
+  preview.angle = 0;
+  useGame.setState({
+    ready: get().mounted === runners[index].id,
+    draft: index,
+    draftOutfit: index === prefs.runner ? prefs.outfit : 0,
+  });
+}
+export function confirmRunner() {
+  const { draft, draftOutfit } = get();
+  save({ runner: draft, outfit: draftOutfit });
+  go("menu");
+}
+export function currentProfile(state: ReturnType<typeof get>) {
+  return runners[state.mode === "runner" ? state.draft : state.prefs.runner];
+}

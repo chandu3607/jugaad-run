@@ -3,15 +3,16 @@ import { useGLTF, useTexture } from "@react-three/drei";
 import { Physics, useRapier } from "@react-three/rapier";
 import { Suspense, useEffect, useRef } from "react";
 import * as T from "three";
-import { get, useGame } from "./state";
+import { get, useGame, currentProfile } from "./state";
 import { world } from "./world";
 function Street() {
-  const [model, hero] = useGLTF(["/models/runner.glb", "/models/veer.glb"]),
+  const profile = useGame(currentProfile);
+  const [model, hero] = useGLTF(["/models/runner.glb", profile.model]),
     [face, shops, faces, sky, paving] = useTexture([
-      "/references/veer.webp",
-      "/shops.webp",
+      profile.face,
+      profile.shops,
       "/faces.webp",
-      "/sky.webp",
+      profile.sky,
       "/paving.webp",
     ]);
   const { rapier } = useRapier();
@@ -39,18 +40,23 @@ function Street() {
       people,
       backdrop,
       road,
+      profile,
     );
     scene.add(game.root);
     ref.current = game;
-    useGame.setState({ ready: true });
+    useGame.setState({
+      mounted: profile.id,
+      ready: currentProfile(get()) === profile,
+    });
     return () => {
+      useGame.setState({ mounted: "", ready: false });
       scene.remove(game.root);
       game.dispose();
       portrait.dispose();
       people.dispose();
       ref.current = null;
     };
-  }, [model, hero, face, rapier, scene, shops, faces, sky, paving]);
+  }, [model, hero, face, rapier, scene, shops, faces, sky, paving, profile]);
   useEffect(() => {
     perf.current.dpr =
       quality === "Low"
@@ -79,6 +85,7 @@ function Street() {
   return null;
 }
 export default function Scene() {
+  const profile = useGame(currentProfile);
   const mode = useGame((s) => s.mode),
     ready = useGame((s) => s.ready),
     quality = useGame((s) => s.prefs.quality);
@@ -94,12 +101,12 @@ export default function Scene() {
       gl={{ antialias: true }}
     >
       <color attach="background" args={["#88c2d5"]} />
-      <fog attach="fog" args={["#f8c490", 10, 64]} />
+      <fog attach="fog" args={[profile.fog, 10, 64]} />
       <hemisphereLight args={["#c8d6ff", "#a58890", 1.46]} />
       <directionalLight
         position={[4, 7, -8]}
         intensity={3.15}
-        color="#ffc589"
+        color={profile.sun}
         castShadow
         shadow-mapSize={quality === "High" ? [2048, 2048] : [1024, 1024]}
         shadow-normalBias={0.018}
@@ -117,7 +124,7 @@ export default function Scene() {
       />
       <Suspense fallback={null}>
         <Physics paused>
-          <Street />
+          <Street key={profile.id} />
         </Physics>
       </Suspense>
     </Canvas>

@@ -8,7 +8,13 @@ globalThis.FileReader = class {
     this.onloadend();
   }
 };
-const hero = process.argv.includes("--hero");
+const variant = process.argv[2];
+const jai = variant === "jai",
+  suit = variant === "hitesh",
+  pink = variant === "veekshita";
+const guest = jai || suit || pink;
+const hero = guest || variant === "--hero";
+if (variant && !hero) throw Error("Unknown runner");
 const bones = [],
   positions = [],
   indices = [],
@@ -29,8 +35,16 @@ const hips = bone("hips", null, 0, 0.91),
   head = bone("head", chest, 0, 0.51);
 const neck = 0x010101;
 const black = 0x20202a,
-  jeans = hero ? 0xd8c9a7 : 0x232736,
-  skin = hero ? 0xc98761 : 0x9d6243,
+  jeans = suit
+    ? 0x13244c
+    : jai
+      ? 0x273245
+      : pink
+        ? 0xffdda8
+        : hero
+          ? 0xd8c9a7
+          : 0x232736,
+  skin = suit ? 0xab7052 : pink ? 0xcc8c71 : hero ? 0xc98761 : 0x9d6243,
   hair = 0x17151a,
   steel = 0xb4aba4;
 // Cross sections: centre height, half width, half depth, forward offset, parent influence.
@@ -55,7 +69,14 @@ function loft(node, color, x, rings, n = 16, face = false, gap = 0) {
         hero && node === head && y > 1.77 ? 1 - (y - 1.77) * 1.2 : 1;
       const height =
         hero && node === head && y > 1.77 ? 1.77 + (y - 1.77) * 0.82 : y;
-      const headScale = hero && node === head && color !== neck ? 1.21 : 1;
+      const headScale =
+        hero && node === head && color !== neck
+          ? jai
+            ? 1.15
+            : suit
+              ? 1.29
+              : 1.21
+          : 1;
       const loose = hero && color === jeans ? 1.08 : 1;
       const fold = shell
         ? 0.003 * Math.sin(13 * a + y * 9) + 0.002 * Math.sin(20 * a - y * 7)
@@ -87,7 +108,10 @@ function loft(node, color, x, rings, n = 16, face = false, gap = 0) {
           0.735 + Math.max(0, Math.min(0.16, (y - 1.72) * 1.32)),
         );
       } else if (hero && textured) {
-        uv.push(0.25 + px * 1.365, 0.022 + (y - 1.55) * 3.28);
+        uv.push(
+          0.25 + px * (guest ? 1.495 : 1.365),
+          (guest ? 0.048 : 0.022) + (y - 1.55) * (guest ? 3.18 : 3.28),
+        );
       } else
         uv.push(
           textured ? 0.5 + px * 1.95 : 0,
@@ -169,11 +193,13 @@ loft(head, hair, 0, [
   [1.844, 0.064, 0.07],
   [1.852, 0, 0],
 ]);
-for (let i = 0; i < (hero ? 48 : 14); i++) {
+for (let i = 0; i < (jai ? 18 : pink ? 22 : hero ? 48 : 14); i++) {
   const a = i * 2.4,
-    y = hero
-      ? 1.747 + 0.028 * Math.cos(a) ** 2 + 0.017 * Math.sin(i * 5.2)
-      : 1.775 + 0.042 * Math.sin(i);
+    y = jai
+      ? 1.761 + 0.028 * Math.sin(a)
+      : hero
+        ? 1.747 + 0.028 * Math.cos(a) ** 2 + 0.017 * Math.sin(i * 5.2)
+        : 1.775 + 0.042 * Math.sin(i);
   loft(
     head,
     hair,
@@ -213,7 +239,18 @@ for (const s of [-1, 1]) {
   ]);
   for (const [y, c] of [
     [0, 0xf6ead7],
-    [0.038, hero ? 0x936739 : 0x13151e],
+    [
+      0.038,
+      suit
+        ? 0x14182a
+        : pink
+          ? 0xbd6274
+          : jai
+            ? 0xede2cb
+            : hero
+              ? 0x936739
+              : 0x13151e,
+    ],
   ])
     loft(foot, c, x, [
       [y, 0.054, 0.139, 0.073],
@@ -364,22 +401,81 @@ if (hero) {
   }
   // Follow a V along the collar using the chest bone for both cord and pendant.
   for (const s of [-1, 1]) {
-    for (let j = 0; j < 19; j++) {
-      const t = j / 18,
-        y = 1.345 + 0.146 * t,
-        z = 0.157 - 0.059 * t * t;
+    if (!jai && !suit)
+      for (let j = 0; j < 19; j++) {
+        const t = j / 18,
+          y = 1.345 + 0.146 * t,
+          z = 0.157 - 0.059 * t * t;
+        loft(
+          chest,
+          0x802c1a,
+          0.083 * s * t,
+          [
+            [y - 0.006, 0.005, 0.005, z],
+            [y + 0.006, 0.005, 0.005, z],
+          ],
+          6,
+        );
+      }
+    const elbow = bones[s === -1 ? 4 : 9];
+    if (guest) {
+      // Rolled cuffs, suit sleeves and the gold-edged pink sleeves.
+      const cuff = jai ? 0.93 : 0.781;
+      loft(
+        elbow,
+        print,
+        s * 0.25,
+        [
+          [cuff, 0.061, 0.064],
+          [cuff + 0.021, 0.076, 0.077],
+          [0.998, 0.08, 0.09],
+          [1.066, 0.082, 0.091, 0, 0.23],
+          [1.104, 0.081, 0.09, 0, 0.92],
+        ],
+        24,
+      );
+      loft(elbow, pink ? 0xf7d288 : suit ? 0xfffaff : 0x08465b, s * 0.25, [
+        [cuff - 0.016, 0.064, 0.068],
+        [cuff + 0.015, 0.076, 0.08],
+      ]);
+    }
+    if (jai && s === 1) {
+      loft(elbow, 0x171c26, 0.25, [
+        [0.79, 0.057, 0.059],
+        [0.826, 0.061, 0.063],
+      ]);
+      loft(elbow, 0x414852, 0.286, [
+        [0.78, 0.012, 0.008, 0.044],
+        [0.806, 0.03, 0.023, 0.044],
+        [0.837, 0.01, 0.008, 0.044],
+      ]);
+    }
+    if (suit) {
       loft(
         chest,
-        0x802c1a,
-        0.083 * s * t,
+        0x15325b,
+        s * 0.043,
         [
-          [y - 0.006, 0.005, 0.005, z],
-          [y + 0.006, 0.005, 0.005, z],
+          [1.405, 0.044, 0.012, 0.143],
+          [1.442, 0.055, 0.023, 0.148],
+          [1.466, 0.049, 0.014, 0.14],
         ],
-        6,
+        12,
       );
     }
-    const elbow = bones[s === -1 ? 4 : 9];
+    if (pink) {
+      loft(head, 0xffdb7a, s * 0.107, [
+        [1.597, 0.006, 0.006, 0.011],
+        [1.609, 0.013, 0.009, 0.012],
+        [1.624, 0.005, 0.005, 0.011],
+      ]);
+      loft(chest, 0xffdf93, s * 0.096, [
+        [0.799, 0.012, 0.007, 0.15, 1],
+        [1.13, 0.011, 0.01, 0.137],
+        [1.35, 0.009, 0.01, 0.138],
+        [1.45, 0.01, 0.006, 0.102],
+      ]);
+    }
     loft(
       elbow,
       skin,
@@ -408,17 +504,18 @@ if (hero) {
       );
     }
   }
-  loft(
-    chest,
-    0xffdeb2,
-    0,
-    [
-      [1.314, 0.005, 0.002, 0.162],
-      [1.334, 0.019, 0.008, 0.162],
-      [1.352, 0.005, 0.002, 0.162],
-    ],
-    14,
-  );
+  if (!jai && !suit)
+    loft(
+      chest,
+      0xffdeb2,
+      0,
+      [
+        [1.314, 0.005, 0.002, 0.162],
+        [1.334, 0.019, 0.008, 0.162],
+        [1.352, 0.005, 0.002, 0.162],
+      ],
+      14,
+    );
   for (let j = 0; j < 5; j++) {
     const y = 0.85 + j * 0.1,
       z = j < 3 ? 0.166 : 0.159;
@@ -434,6 +531,72 @@ if (hero) {
       10,
     );
   }
+}
+if (suit) {
+  loft(
+    chest,
+    0xfffcf4,
+    0,
+    [
+      [1.236, 0.003, 0.003, 0.162],
+      [1.327, 0.058, 0.012, 0.154],
+      [1.432, 0.088, 0.023, 0.131],
+      [1.481, 0.078, 0.025, 0.099],
+    ],
+    24,
+  );
+  loft(chest, 0x34609b, 0, [
+    [1.411, 0.01, 0.01, 0.169],
+    [1.434, 0.027, 0.019, 0.171],
+    [1.452, 0.016, 0.01, 0.163],
+  ]);
+}
+if (pink) {
+  for (const side of [-1, 1]) {
+    loft(head, hair, side * 0.106, [
+      [1.43, 0.004, 0.005, -0.105],
+      [1.48, 0.045, 0.052, -0.083],
+      [1.57, 0.036, 0.058, -0.055],
+      [1.67, 0.024, 0.059, -0.033],
+      [1.735, 0.012, 0.042, -0.022],
+    ]);
+  }
+  // Long hair drapes behind the shoulders and follows the chest on turns.
+  loft(
+    chest,
+    hair,
+    0,
+    [
+      [1.078, 0.02, 0.012, -0.202],
+      [1.14, 0.081, 0.035, -0.192],
+      [1.282, 0.115, 0.047, -0.182],
+      [1.47, 0.125, 0.068, -0.137],
+      [1.623, 0.104, 0.065, -0.099],
+    ],
+    32,
+  );
+  loft(
+    hips,
+    0xf4a3ac,
+    0,
+    [
+      [0.688, 0.29, 0.21],
+      [0.709, 0.282, 0.201],
+      [0.84, 0.212, 0.15],
+      [0.935, 0.186, 0.13],
+    ],
+    32,
+  );
+  loft(
+    hips,
+    0xffdf94,
+    0,
+    [
+      [0.697, 0.29, 0.208],
+      [0.715, 0.286, 0.204],
+    ],
+    32,
+  );
 }
 const geo = new T.BufferGeometry();
 for (const [name, a, n] of [
@@ -456,7 +619,11 @@ const root = new T.Group();
 root.add(mesh);
 const data = await new GLTFExporter().parseAsync(root, { binary: true });
 await writeFile(
-  hero ? "public/models/veer.glb" : "public/models/runner.glb",
+  guest
+    ? "public/models/" + variant + ".glb"
+    : hero
+      ? "public/models/veer.glb"
+      : "public/models/runner.glb",
   new Uint8Array(data),
 );
 console.log(indices.length / 3, "triangles", bones.length, "bones");

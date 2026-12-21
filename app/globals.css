@@ -51,7 +51,7 @@ button:disabled {
   pointer-events: none;
 }
 .art {
-  background: url(/bazaar.webp) 65% 30% / cover;
+  background: #061526 url(/kids-city-dash.webp) center 34% / cover no-repeat;
   animation: pan 20s ease-in-out infinite alternate;
 }
 .shade {
@@ -135,9 +135,9 @@ button:disabled {
 .menu {
   position: absolute;
   top: 53%;
-  left: 8.4%;
+  left: 5%;
   transform: translateY(-50%);
-  width: min(34vw, 61vh);
+  width: min(31vw, 56vh);
   container-type: inline-size;
 }
 h1 {
@@ -158,11 +158,12 @@ h1 span {
   -webkit-text-stroke: 2cqw var(--ink);
   text-shadow: 0 1.25cqw #9e361b;
 }
-.dilli {
+.kids {
+  font-size: 0.82em;
   color: #fff3cc;
   text-shadow: 0 1.2cqw #bf8553;
 }
-.daud {
+.dash {
   color: var(--gold);
   font-size: 1.075em;
 }
@@ -170,10 +171,10 @@ h1 em {
   background: #ed4423;
   position: absolute;
   top: 10%;
-  right: 13%;
+  right: 3%;
   padding: 2cqw 4cqw 1cqw;
   color: white;
-  font: 400 16cqw/1 Anton;
+  font: 400 15cqw/1 Anton;
   transform: rotate(7deg);
   clip-path: polygon(
     0 6%,
@@ -365,16 +366,26 @@ progress {
   font-size: 23px;
   width: 72%;
 }
-.runner [aria-pressed="true"] {
+.runner footer [aria-pressed="true"] {
   background: var(--gold);
   color: var(--ink);
 }
+@media (max-aspect-ratio: 16/9) {
+  .art {
+    background-size: 100% 56.28vw;
+    background-position: center 35%;
+    background-image:
+      linear-gradient(#061526, transparent 12% 85%, #061526),
+      url(/kids-city-dash.webp);
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .art {
-    background-position: 81% top;
-    background-size: auto 78%;
-    background-repeat: no-repeat;
-    background-color: #081423;
+    background-position: 98% 9vh;
+    background-size: 145vw 81.6vw;
+    background-image:
+      linear-gradient(#061526, transparent 10% 64%, #061526),
+      url(/kids-city-dash.webp);
   }
   .shade {
     background: linear-gradient(0deg, #02171e 20%, transparent 60%);
@@ -384,7 +395,7 @@ progress {
     transform: translateX(-50%);
     top: auto;
     bottom: 5%;
-    width: min(70vw, 44vh);
+    width: min(70vw, 36vh);
   }
   .choices {
     width: 86%;
@@ -552,12 +563,6 @@ progress {
     display: none;
   }
 }
-@media (min-aspect-ratio: 1/1) {
-  .menu {
-    left: 7%;
-    width: min(31vw, 56vh);
-  }
-}
 .hud .stat,
 .location,
 .effect {
@@ -645,5 +650,168 @@ progress {
   }
   .stat b {
     font-size: 16px;
+  }
+}
+
+.rosterButton small {
+  color: #ffda78;
+  font-size: 0.88em;
+}
+.rosterButton span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.choices .rosterButton {
+  font-size: 4.4cqw;
+  gap: 0.28em;
+}
+.roster {
+  position: absolute;
+  left: 4%;
+  top: 52%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 10px;
+  width: clamp(165px, 19vw, 250px);
+}
+.roster button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  background: #081423ef;
+  border: 2px solid #ffffff42;
+  border-radius: 14px;
+  padding: 9px;
+  color: var(--ivory);
+  box-shadow: 0 4px 10px #080e1e44;
+}
+.roster i {
+  display: block;
+  width: clamp(48px, 8vh, 75px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background-size: 200% 100%;
+  background-position: left center;
+}
+.roster span {
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.05;
+}
+.roster small {
+  display: block;
+  font-size: 0.67em;
+  text-transform: none;
+  color: #ffc329;
+  margin-top: 4px;
+}
+.roster button[aria-pressed="true"] {
+  border-color: #ffe581;
+  background: var(--gold);
+  color: #081423;
+}
+.roster button[aria-pressed="true"] small {
+  color: #563607;
+}
+.runner .turn {
+  left: 28%;
+  right: 28%;
+  pointer-events: none;
+}
+.turn button {
+  pointer-events: auto;
+}
+.styles {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.runner footer {
+  background: #081423e8;
+  border-radius: 16px;
+  padding: 12px 14px 18px;
+}
+.runner footer .primary {
+  width: 100%;
+}
+@media (max-aspect-ratio: 1/1) {
+  .runner .turn {
+    left: 5%;
+    right: 5%;
+    top: 35%;
+  }
+  .roster {
+    top: auto;
+    transform: none;
+    bottom: clamp(118px, 17vh, 155px);
+    grid-template-columns: repeat(4, 1fr);
+    width: 94%;
+    left: 3%;
+    gap: 5px;
+  }
+  .roster button {
+    padding: 5px 0;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    border-radius: 9px;
+  }
+  .roster i {
+    width: min(13vw, 7vh);
+  }
+  .roster span {
+    font-size: clamp(14px, 3.7vw, 20px);
+  }
+  .roster small {
+    font-size: 0.84em;
+  }
+  .runner footer {
+    width: 94%;
+    bottom: 2%;
+    padding: 6px 12px 13px;
+  }
+  .runner footer .stat {
+    height: 30px;
+    font-size: 16px;
+  }
+  .runner footer .primary {
+    margin-top: 8px;
+    height: 39px;
+    font-size: 20px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .roster {
+    width: 24%;
+    left: 2%;
+    top: 58%;
+    gap: 4px;
+  }
+  .roster button {
+    padding: 3px;
+    gap: 6px;
+  }
+  .roster span {
+    font-size: 16px;
+  }
+  .roster i {
+    width: 10vh;
+  }
+  .runner footer {
+    right: 2%;
+    width: 24%;
+    padding: 6px 6px 13px;
+  }
+  .styles {
+    display: grid;
+  }
+  .runner footer .stat {
+    height: 26px;
+    font-size: 14px;
+  }
+  .runner footer .primary {
+    font-size: 16px;
+    height: 34px;
+    margin-top: 7px;
   }
 }

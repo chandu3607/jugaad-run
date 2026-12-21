@@ -1,8 +1,8 @@
-# Dilli Ki Daud
+# Kids’ City Dash
 
 Run `npm run dev` from the project directory. For an optimized local build, run `npm run build` and then `npm start`. Open the URL printed by Next.js in a browser with WebGL 2 enabled.
 
-Press any arrow to start immediately or skip the intro. The same key performs the first action. Follow the coins along a clear lane. Use A and D or the horizontal arrows to switch lanes. Use W, Space or Up to jump. Use S or Down to drop into a slide. Swipes perform the same four actions. Escape toggles pause. The character screen supports dragging to rotate and three printed shirt colours.
+Press any arrow to start immediately or skip the intro. The same key performs the first action. Follow the coins along a clear lane. Use A and D or the horizontal arrows to switch lanes. Use W, Space or Up to jump. Use S or Down to drop into a slide. Swipes perform the same four actions. Escape toggles pause. Open the character button below Play to preview Devansh in Delhi, Jai in Jaipur, Hitesh in Mumbai or Veekshita in Hyderabad. Click a portrait or use Left and Right to browse. Drag to rotate and pick one of three outfit colours. Select saves the runner and city together. Close or Escape cancels the preview. All four runners share coins and a high score.
 
 Every 400 metres the street changes. Each 300 metres adds a score multiplier up to 5×. Power-ups last eight seconds. Cutting Chai adds speed, Jugaad Magnet attracts coins, Auto Ride protects against collisions, Samosa Power doubles points, and Desi Chappal raises jump height.
 
@@ -12,7 +12,7 @@ Every 400 metres the street changes. Each 300 metres adds a score multiplier up 
 - `game/world.ts` updates the reusable street, actors, camera, particles and pooled props. `game/Scene.tsx` hosts React Three Fiber. Rapier supplies shape intersection queries at the simulation step. The automatic world step is paused because there are no dynamic rigid bodies.
 - `game/state.ts` owns screen transitions and validated local storage under the key `daud`. Each coin updates the run counter and saves the opening balance plus that counter immediately when browser storage is available. Pausing, restarting and finishing do not deposit coins again. Score multipliers affect points only. Counts are local to the current browser profile and origin.
 - `node scripts/soundtrack.mjs` renders the original 32-second soundtrack, ambience and effects to stereo WAV files in public/audio. Howler plays them after user input. The chime steps through a scale for coins collected less than 420 ms apart. Dialogue uses the browser speech service with hi-IN. Pronunciation and availability depend on the device.
-- `node scripts/runner.mjs --hero` rebuilds public/models/veer.glb, the 8,720-triangle player with a 13-bone rig. The latest reference inspired the face and shirt atlas at public/references/veer.webp. This is a generated interpretation of the photograph. The game applies textures and skeletal clips in game/actor.ts at runtime. Running the script without --hero generates the supporting cast base mesh instead.
+- `node scripts/runner.mjs --hero` rebuilds public/models/veer.glb, the 8,720-triangle player with a 13-bone rig. Devansh’s reference inspired the face and shirt atlas at public/references/veer.webp. This is a generated interpretation of the photograph. The game applies textures and skeletal clips in game/actor.ts at runtime. Run the script with jai, hitesh or veekshita as its argument to rebuild that model. With no arguments it generates the supporting cast base mesh. The city routes, signs, lighting and asset paths live in game/roster.ts.
 - The cover, A-pose, supporting faces and shopfront textures were generated for the project. The supplied portrait and derived images should be cleared for the intended distribution before release. The local Anton and Barlow Condensed fonts have license files in public/.
 
 ## Meshy export status

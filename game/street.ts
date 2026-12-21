@@ -1,15 +1,6 @@
+import type { RunnerProfile } from "./roster";
 import * as T from "three";
 import { Batch, cream, dark, gold, green, red } from "./geometry";
-const shops = [
-  "CHANDNI  CHAAT",
-  "पुरानी दिल्ली • चाय",
-  "KAPOOR   &   SONS",
-  "DELHI  COFFEE",
-  "SAROJINI  STYLE",
-  "रंग  बाज़ार",
-  "DELHI   METRO",
-  "दिल्ली  मेट्रो",
-];
 const paints = [
   "#a72f26",
   "#087068",
@@ -30,7 +21,7 @@ function canvas(w: number, h: number) {
   map.anisotropy = 4;
   return { ctx, map };
 }
-function sign(i: number) {
+function sign(i: number, profile: RunnerProfile) {
   const { ctx, map } = canvas(512, 96);
   ctx.fillStyle = paints[i];
   ctx.fillRect(0, 0, 512, 96);
@@ -40,15 +31,21 @@ function sign(i: number) {
   ctx.font = "900 46px Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(shops[i], 256, 51, 460);
+  ctx.fillText(profile.signs[i], 256, 51, 460);
   return new T.MeshBasicMaterial({ map });
 }
 const palette = [red, gold, "#00a593", "#faead0", "#eb5270", "#187eb0"];
-export function block(zone: number, variant: number, atlas: T.Texture) {
+export function block(
+  zone: number,
+  variant: number,
+  atlas: T.Texture,
+  profile: RunnerProfile,
+) {
+  const delhi = profile.id === "devansh";
   const root = new T.Group(),
     b = new Batch();
   for (const s of [-1, 1]) {
-    const offset = zone === 1 ? 1 : 0;
+    const offset = (zone === 1 ? 1 : 0) + (profile.id === "hitesh" ? 0.65 : 0);
     const x = s * (5.9 + offset);
     for (let n = 0; n < 16; n++) {
       b.box(
@@ -119,14 +116,24 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
       const h = zone === 3 ? 15 : 8 + i * 2.6;
       b.box(paint, x + s * 1.55, h / 2, z, 3.1, h, 7.98);
       b.box(cream, x, h, z, 0.54, 0.32, 8);
-      const tile = zone === 0 ? i : zone === 1 ? 2 : zone === 2 ? 3 : i;
+      const tile = !delhi
+        ? i
+        : zone === 0
+          ? i
+          : zone === 1
+            ? 2
+            : zone === 2
+              ? 3
+              : i;
       const plane = new T.PlaneGeometry(8, zone === 3 ? 8 : h);
       const uv = plane.attributes.uv;
       for (let v = 0; v < uv.count; v++)
         uv.setXY(
           v,
           (uv.getX(v) * 0.992 + 0.004 + (tile % 2)) * 0.5,
-          (uv.getY(v) * 0.992 + 0.004 + 1 - (tile >> 1)) * 0.5,
+          delhi
+            ? (uv.getY(v) * 0.992 + 0.004 + 1 - (tile >> 1)) * 0.5
+            : uv.getY(v) * 0.992 + 0.004,
         );
       const facade = new T.Mesh(
         plane,
@@ -165,7 +172,7 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
       }
       const board = new T.Mesh(
         new T.PlaneGeometry(5.79, 0.9),
-        sign(zone * 2 + i),
+        sign(zone * 2 + i, profile),
       );
       board.rotation.y = (-s * Math.PI) / 2;
       board.position.set(x - s * 0.25, 3.04, z);
@@ -216,7 +223,11 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
         y = (variant ? 5.6 : 4.8) + x * x * 0.041;
       b.box(dark, x, y, -1, 0.49, 0.025, 0.03, x * 0.08);
       lights.ball("#ffe897", x, y - 0.065, -1, 0.058);
-      if (variant && j % 2 === 0)
+      if (
+        (variant || profile.id === "jai") &&
+        j % 2 === 0 &&
+        profile.id !== "hitesh"
+      )
         b.add(
           new T.ConeGeometry(0.26, 0.55, 3),
           palette[(j + variant) % 6],
@@ -257,11 +268,20 @@ export function block(zone: number, variant: number, atlas: T.Texture) {
 }
 
 // Keep the skyline beyond all pooled street sections.
-export function horizon(map: T.Texture) {
-  const plane = new T.PlaneGeometry(184, 92);
+export function horizon(map: T.Texture, profile: RunnerProfile) {
+  const delhi = profile.id === "devansh";
+  // Keep the landmark at street scale and stretch only the clouds above it.
+  map.wrapS = T.MirroredRepeatWrapping;
+  const plane = new T.PlaneGeometry(184, 92, 1, 64);
   const uv = plane.attributes.uv;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, (uv.getX(i) - 0.5) * 4.7 + 0.5, uv.getY(i) * 2.15);
+  for (let i = 0; i < uv.count; i++) {
+    const v = uv.getY(i) * (delhi ? 2.15 : 3.32);
+    uv.setXY(
+      i,
+      (uv.getX(i) - 0.5) * (delhi ? 4.7 : 8.5) + 0.5,
+      v < 0.78 ? v : 1 - 0.22 * Math.exp((0.78 - v) / 0.22),
+    );
+  }
   const sky = new T.Mesh(
     plane,
     new T.MeshBasicMaterial({ map, fog: false, depthWrite: false }),

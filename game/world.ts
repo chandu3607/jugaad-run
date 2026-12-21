@@ -1,3 +1,4 @@
+import type { RunnerProfile } from "./roster";
 import * as T from "three";
 import { actor, pose } from "./actor";
 import { block, horizon } from "./street";
@@ -6,7 +7,7 @@ import { config, colors, physicsHit, Run } from "./engine";
 import { get, go, preview } from "./state";
 import { play, speak } from "./audio";
 import type { RapierContext } from "@react-three/rapier";
-export const outfits = ["#ffffff", "#78ffed", "#ff82b2"];
+
 const lines = [
   "ओ भाई रुक जा",
   "चाय के पैसे तो दे",
@@ -24,9 +25,11 @@ export function world(
   people: T.Texture,
   sky: T.Texture,
   paving: T.Texture,
+  profile: RunnerProfile,
 ) {
+  const outfits = profile.tints;
   const root = new T.Group();
-  root.add(horizon(sky));
+  root.add(horizon(sky, profile));
   const player = actor(hero, face, outfits[0]),
     seller = actor(model, people, "#fff3dc", 0);
   const crowd = [
@@ -51,7 +54,7 @@ export function world(
       bumpMap: paving,
       bumpScale: 0.045,
       roughness: 0.77,
-      color: "#cfc6c5",
+      color: profile.road,
     }),
   );
   // Soften the road under awnings and break up sunlight with a canopy shadow.
@@ -69,7 +72,7 @@ export function world(
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   const blocks = Array.from({ length: 8 }, (_, i) =>
-    block(i >> 1, i % 2, atlas),
+    block(i >> 1, i % 2, atlas, profile),
   );
   const roads = Array.from({ length: 8 }, () => {
     const road = ground.clone();
@@ -159,8 +162,9 @@ export function world(
     if (mode === "pause") return;
     const dressing = mode === "runner",
       story = mode === "intro";
-    if (old !== p.outfit) {
-      old = p.outfit;
+    const outfit = dressing ? get().draftOutfit : p.outfit;
+    if (old !== outfit) {
+      old = outfit;
       player.color(outfits[old]);
     }
     if (last !== r) {
@@ -181,7 +185,12 @@ export function world(
       r.advance(dt);
       if (r.end) go("over");
       else if (r.time - lastLine > 16) {
-        speak(lines[Math.floor(r.time / 16 + 1) % lines.length]);
+        speak(
+          lines[Math.floor(r.time / 16 + 1) % lines.length].replace(
+            "दिल्ली",
+            profile.voice,
+          ),
+        );
         lastLine = r.time;
       }
       if (r.meters - foot > 2.25 && !r.y && !r.slide && !r.effects[2]) {
@@ -362,8 +371,8 @@ export function world(
     target.set(x * 0.69, 2.78 + y * 0.29 - r.land * 0.45, back);
     look.set(x * 0.54, 1.07 + y * 0.21, -3.2);
     if (dressing) {
-      target.set(0, 1.05, narrow ? 2.43 : 2.32);
-      look.set(0, narrow ? 0.64 : 0.82, 0);
+      target.set(0, 1.05, camera.aspect <= 1 ? (narrow ? 2.78 : 3.12) : 2.32);
+      look.set(0, camera.aspect <= 1 ? 0.34 : 0.82, 0);
     }
     if (story) {
       target.set(0.55, 1.48, (narrow ? 4.4 : 3) + intro * 0.3);

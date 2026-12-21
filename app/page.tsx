@@ -17,7 +17,6 @@ import {
   ChevronRight,
   ChevronLeft,
   MapPin,
-  Shirt,
 } from "lucide-react";
 import {
   get,
@@ -27,9 +26,13 @@ import {
   start,
   keys,
   preview,
+  chooseRunner,
+  confirmRunner,
+  currentProfile,
   restore,
 } from "@/game/state";
-import { powers, zones, config, colors } from "@/game/engine";
+import { runners } from "@/game/roster";
+import { powers, config, colors } from "@/game/engine";
 import { unlock, play, mix } from "@/game/audio";
 const Scene = dynamic(() => import("@/game/Scene"), { ssr: false });
 function useControls() {
@@ -55,6 +58,15 @@ function useControls() {
         k = e.key.toLowerCase();
       if (e.metaKey || e.altKey || e.ctrlKey) return;
       if (mode === "settings" && k !== "escape") return;
+      if (mode === "runner" && (k === "arrowleft" || k === "arrowright")) {
+        e.preventDefault();
+        if (!e.repeat)
+          chooseRunner(
+            (get().draft + (k === "arrowleft" ? -1 : 1) + runners.length) %
+              runners.length,
+          );
+        return;
+      }
       if (k.startsWith("arrow") && keys[k] && mode !== "runner") {
         e.preventDefault();
         if (!e.repeat) {
@@ -98,9 +110,14 @@ function useControls() {
 }
 function Menu() {
   const { prefs: p, ready } = useGame();
+  const profile = runners[p.runner];
   return (
     <section className="cover absolute inset-0">
-      <div className="art" />
+      <div
+        className="art"
+        role="img"
+        aria-label="Jai, Devansh, Veekshita and Hitesh racing through a market"
+      />
       <div className="shade" />
       <div className="embers">
         {Array.from({ length: 25 }, (_, i) => (
@@ -166,10 +183,10 @@ function Menu() {
         </span>
       </div>
       <div className="menu">
-        <h1 aria-label="Dilli Ki Daud">
-          <span className="dilli">DILLI</span>
-          <em>KI</em>
-          <span className="daud">DAUD</span>
+        <h1 aria-label="Kids’ City Dash">
+          <span className="kids">KIDS’</span>
+          <em>CITY</em>
+          <span className="dash">DASH</span>
           <i />
         </h1>
         <div className="choices">
@@ -179,7 +196,8 @@ function Menu() {
             <ChevronsRight className="arrows" />
           </button>
           <button
-            className="secondary"
+            className="secondary rosterButton"
+            aria-label="Character"
             disabled={!ready}
             onClick={() => {
               preview.angle = 0;
@@ -187,7 +205,10 @@ function Menu() {
             }}
           >
             <UserRound size={22} />
-            CHARACTER
+            <span>
+              {profile.name} <small>· {profile.city}</small>
+            </span>
+            <ChevronRight size={18} />
           </button>
         </div>
       </div>
@@ -221,7 +242,9 @@ function Hud() {
       const data = [
         Math.floor(r.points).toLocaleString("en-IN"),
         Math.floor(r.meters) + " m",
-        zones[Math.floor(r.meters / config.zone) % 4],
+        currentProfile(get()).city +
+          " · " +
+          currentProfile(get()).areas[Math.floor(r.meters / config.zone) % 4],
         r.multiplier + "×",
       ];
       e.querySelectorAll("b").forEach(
@@ -294,6 +317,11 @@ function Dialog() {
     pause = mode === "pause";
   return (
     <section
+      style={
+        mode === "over"
+          ? undefined
+          : { backgroundImage: "url(" + runners[p.runner].cover + ")" }
+      }
       className={
         "backdrop absolute inset-0 grid place-items-center " +
         (mode === "over" ? "finished" : "")
@@ -407,51 +435,65 @@ function Dialog() {
   );
 }
 function Runner() {
-  const { prefs: p } = useGame();
+  const { draft, draftOutfit, ready } = useGame();
+  const profile = runners[draft];
   return (
-    <div className="absolute inset-0 runner">
+    <section className="runner absolute inset-0">
       <header className="top flex justify-between items-center">
         <div className="stat">
-          <Shirt /> VEER · SPRINTER
+          <MapPin size={19} />
+          {profile.landmark} · {profile.city}
         </div>
         <button className="icon" onClick={() => go("menu")} aria-label="Close">
           <X />
         </button>
       </header>
+      <nav aria-label="Choose runner" className="roster">
+        {runners.map((r, i) => (
+          <button
+            key={r.id}
+            aria-label={r.name}
+            aria-pressed={draft === i}
+            onClick={() => chooseRunner(i)}
+          >
+            <i style={{ backgroundImage: "url(" + r.face + ")" }} />
+            <span>
+              {r.name}
+              <small>{r.city}</small>
+            </span>
+          </button>
+        ))}
+      </nav>
       <div className="turn">
-        <button
-          className="icon"
-          aria-label="Rotate left"
-          onClick={() => (preview.angle -= 0.85)}
-        >
-          <ChevronLeft />
-        </button>
-        <button
-          className="icon"
-          aria-label="Rotate right"
-          onClick={() => (preview.angle += 0.85)}
-        >
-          <ChevronRight />
-        </button>
+        {[-1, 1].map((dir) => (
+          <button
+            key={dir}
+            className="icon"
+            aria-label={dir === 1 ? "Rotate right" : "Rotate left"}
+            onClick={() => (preview.angle += dir * 0.85)}
+          >
+            {dir === 1 ? <ChevronRight /> : <ChevronLeft />}
+          </button>
+        ))}
       </div>
       <footer>
-        <div className="flex gap-2 justify-center">
-          {["Mango", "Mint", "Rose"].map((s, i) => (
+        <div className="styles">
+          {profile.styles.map((label, i) => (
             <button
-              key={s}
-              aria-pressed={p.outfit === i}
+              key={label}
               className="stat"
-              onClick={() => save({ outfit: i })}
+              aria-pressed={draftOutfit === i}
+              onClick={() => useGame.setState({ draftOutfit: i })}
             >
-              {s}
+              {label}
             </button>
           ))}
         </div>
-        <button className="primary" onClick={() => go("menu")}>
-          Select
+        <button className="primary" disabled={!ready} onClick={confirmRunner}>
+          {ready ? "Select " + profile.name : "Loading…"}
         </button>
       </footer>
-    </div>
+    </section>
   );
 }
 export default function Page() {
